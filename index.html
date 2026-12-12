@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="MEHR_LICHT.exe — net art: Goethe, glitch, cursores y vigilancia algorítmica.">
+<meta property="og:title" content="MEHR_LICHT.exe">
+<meta property="og:image" content="preview.png">
+<title>MEHR_LICHT.exe</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#75f94c;cursor:default;
+    font-family:"Times New Roman",Times,serif;}
+  body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;
+    background:repeating-linear-gradient(0deg,rgba(0,0,0,.05) 0 1px,transparent 1px 3px);}
+  #stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;}
+  canvas{height:min(82vh,115vw);width:auto;image-rendering:pixelated;}
+  .cur{position:fixed;left:0;top:0;width:12px;height:19px;pointer-events:none;z-index:40;will-change:transform}
+  .trail{position:fixed;left:0;top:0;width:12px;height:19px;pointer-events:none;z-index:39}
+  #marq{position:fixed;top:0;left:0;right:0;z-index:30;background:#000;color:#75f94c;
+    font:15px "Courier New",monospace;white-space:nowrap;overflow:hidden;padding:3px 0}
+  #marq span{display:inline-block;padding-left:100%;animation:m 38s linear infinite}
+  @keyframes m{to{transform:translateX(-100%)}}
+  #bar{position:fixed;bottom:0;left:0;right:0;z-index:30;background:#c0c0c0;border-top:2px solid #fff;
+    font:12px Tahoma,Verdana,sans-serif;display:flex;gap:6px;padding:2px 4px;color:#000}
+  #bar div{border:1px solid;border-color:#808080 #fff #fff #808080;padding:1px 6px}
+  #bar .grow{flex:1}
+  .win{position:fixed;z-index:45;width:270px;background:#c0c0c0;font:12px Tahoma,Verdana,sans-serif;color:#000;
+    border:2px solid;border-color:#fff #404040 #404040 #fff;box-shadow:1px 1px 0 #000}
+  .win .t{background:linear-gradient(90deg,#000080,#1084d0);color:#fff;font-weight:bold;padding:3px 4px;
+    display:flex;justify-content:space-between;align-items:center;cursor:move;user-select:none}
+  .win .t b{background:#c0c0c0;color:#000;width:14px;height:12px;line-height:11px;text-align:center;font-size:10px;
+    border:1px solid;border-color:#fff #404040 #404040 #fff;cursor:pointer}
+  .win .c{display:flex;gap:10px;padding:14px 12px 8px;align-items:flex-start}
+  .win .ic{flex:none;width:32px;height:32px;border-radius:50%;background:#ff0;border:1px solid #000;
+    font:bold 22px Georgia,serif;text-align:center;line-height:31px}
+  .win .q{font-style:italic;color:#333;margin-top:4px;font-size:11px}
+  .win .bs{display:flex;justify-content:center;gap:8px;padding:6px 0 12px}
+  .win button{font:12px Tahoma,Verdana,sans-serif;min-width:76px;padding:3px;background:#c0c0c0;
+    border:2px solid;border-color:#fff #404040 #404040 #fff;cursor:pointer}
+  .win button:active{border-color:#404040 #fff #fff #404040}
+  #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:60;transition:opacity .9s}
+  #hint{position:fixed;right:10px;bottom:28px;z-index:30;font:italic 14px "Times New Roman",serif;color:#0a3a00;opacity:.75}
+  #quote{position:fixed;left:4vw;bottom:9vh;z-index:35;pointer-events:none;color:#000;max-width:46vw}
+  #quote q{display:block;font:italic 700 clamp(44px,9vw,120px)/.9 "Times New Roman",Times,serif;quotes:"„" "“";
+    text-shadow:-3px 0 #ff0000,3px 0 #0000ff;animation:qg 4s steps(1) infinite}
+  #quote cite{display:block;margin-top:10px;font:15px "Courier New",monospace;font-style:normal;background:#000;color:#75f94c;padding:2px 6px;width:max-content;max-width:100%}
+  #quote small{display:block;margin-top:4px;font:12px "Courier New",monospace;color:#0a3a00}
+  @keyframes qg{0%,86%{transform:none;text-shadow:-3px 0 #f00,3px 0 #00f}88%{transform:translate(6px,-2px) skewX(-8deg);text-shadow:-12px 0 #f00,10px 0 #00f}91%{transform:translate(-4px,1px);text-shadow:8px 0 #f00,-8px 0 #00f}94%{transform:none}}
+  #toasts{position:fixed;top:34px;right:12px;z-index:46;display:flex;flex-direction:column;gap:8px;width:min(330px,80vw);pointer-events:none}
+  .toast{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:16px;background:rgba(245,245,250,.78);
+    backdrop-filter:blur(14px) saturate(1.6);-webkit-backdrop-filter:blur(14px) saturate(1.6);box-shadow:0 8px 30px rgba(0,0,0,.18);
+    font:13px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#111;animation:tin .45s cubic-bezier(.2,.9,.3,1.2)}
+  .toast .av{flex:none;width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#00e5ff,#7a5cff);color:#fff;font:700 15px sans-serif;display:grid;place-items:center}
+  .toast b{display:block;font-weight:600}.toast span{color:#555}
+  .toast.out{transition:opacity .5s,transform .5s;opacity:0;transform:translateX(30px)}
+  @keyframes tin{from{opacity:0;transform:translateY(-20px) scale(.96)}}
+  a{color:#00e}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="marq"><span>
+  ★ BIENVENIDO A LA HOMEPAGE DE J.W. v. GOETHE ★ última actualización: 22.03.1832 ★ “Die Farben sind Taten des Lichts, Taten und Leiden.” ★
+  ERROR 404: ojo_izquierdo.png no encontrado ★ esta página se ve mejor con Netscape Navigator 3.0 a 800×600 ★ MEHR LICHT MEHR LICHT MEHR LICHT ★
+  “Verweile doch! du bist so schön!” ★ firma mi libro de visitas ★ under construction ★
+</span></div>
+
+<div id="stage"><canvas id="cv" width="620" height="700"></canvas></div>
+<div id="quote"><q>Mehr Licht!</q><cite>— J. W. von Goethe, Weimar, 22.03.1832</cite><small>retrato: Joseph Karl Stieler, 1828 (recortado, corrompido)</small></div>
+<div id="toasts"></div>
+<div id="flash"></div>
+<div id="hint">↖ haz clic en Goethe · arrastra para embarrarlo</div>
+<div id="bar">
+  <div id="st" class="grow">Listo, pero con errores en la página.</div>
+  <div>Visitante nº <span id="cnt">001832</span></div>
+  <div id="lux">Licht: 100%</div>
+  <div id="clk">--:--</div>
+</div>
+
+<script>
+const FACE = "face.png";
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const W = cv.width, H = cv.height;
+const img = new Image();
+const EYES = [ {x:308,y:353,rx:34,ry:24,p:10}, {x:488,y:341,rx:22,ry:18,p:8} ];
+let mouse = {x:innerWidth/2, y:innerHeight/2, down:false};
+let glitch = 0;          // intensidad actual (decae)
+let light = 1;           // "Mehr Licht"
+let smear = false;
+const chan = {};
+
+function tinted(color){
+  const c = document.createElement('canvas'); c.width=W; c.height=H;
+  const x = c.getContext('2d');
+  x.drawImage(img,0,0);
+  x.globalCompositeOperation='multiply'; x.fillStyle=color; x.fillRect(0,0,W,H);
+  x.globalCompositeOperation='destination-in'; x.drawImage(img,0,0);
+  return c;
+}
+
+function canvasPoint(){
+  const r = cv.getBoundingClientRect();
+  return { x:(mouse.x-r.left)*W/r.width, y:(mouse.y-r.top)*H/r.height };
+}
+
+function drawEyes(){
+  const m = canvasPoint();
+  EYES.forEach((e,i)=>{
+    ctx.fillStyle = '#f4eee6';
+    ctx.beginPath(); ctx.ellipse(e.x,e.y,e.rx+14,e.ry+12,0,0,7); ctx.fill();
+    let dx=m.x-e.x, dy=m.y-e.y, d=Math.hypot(dx,dy)||1;
+    const k = Math.min(1, d/300);
+    const px = e.x + dx/d*e.rx*.62*k, py = e.y + dy/d*e.ry*.55*k;
+    ctx.fillStyle = '#3d5a6b';
+    ctx.beginPath(); ctx.arc(px,py,e.p*1.7,0,7); ctx.fill();
+    ctx.fillStyle = '#050505';
+    ctx.beginPath(); ctx.arc(px,py,e.p,0,7); ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(px-e.p*.5,py-e.p*.6,3,3);
+  });
+}
+
+function draw(t){
+  if(!smear) ctx.clearRect(0,0,W,H);
+  drawEyes();
+  const g = glitch + (Math.random()<0.012 ? 0.6 : 0);
+  if (g < 0.05){
+    ctx.drawImage(img,0,0);
+  } else {
+    // separación RGB (Farbenlehre)
+    const o = g*22;
+    ctx.save(); ctx.globalCompositeOperation='lighter';
+    ctx.drawImage(chan.r, -o*Math.random(), (Math.random()-.5)*o*.3);
+    ctx.drawImage(chan.g, 0, 0);
+    ctx.drawImage(chan.b, o*Math.random(), (Math.random()-.5)*o*.3);
+    ctx.restore();
+    // cortes horizontales desplazados
+    const n = Math.floor(2 + g*14);
+    for(let i=0;i<n;i++){
+      const y = Math.random()*H, h = 2+Math.random()*28*g;
+      const dx = (Math.random()-.5)*160*g;
+      ctx.drawImage(cv, 0,y,W,h, dx,y,W,h);
+    }
+    // bloques "corruptos" en verde croma
+    if (Math.random()<g*.5){
+      ctx.fillStyle = Math.random()<.5 ? '#75f94c' : '#ff00ff';
+      ctx.fillRect(Math.random()*W, Math.random()*H, 10+Math.random()*120*g, 2+Math.random()*10);
+    }
+  }
+  if (light>1){ ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=Math.min(.6,(light-1)*.12);
+    ctx.drawImage(img,0,0); ctx.restore(); }
+  drawHUD(t||0);
+  glitch *= 0.93;
+  requestAnimationFrame(draw);
+}
+
+/* ---------- HUD de reconocimiento facial ---------- */
+const LM = [[250,300],[292,284],[340,292],[440,284],[490,276],[532,294],
+  [270,352],[308,340],[346,356],[462,342],[488,330],[514,344],
+  [395,360],[400,420],[410,488],[378,502],[444,500],
+  [360,566],[410,558],[470,564],[415,584],
+  [200,450],[222,560],[272,640],[350,684],[450,690],[560,620],[590,500],[596,400]];
+const EDGES = [[0,1],[1,2],[3,4],[4,5],[6,7],[7,8],[9,10],[10,11],[2,12],[3,12],[12,13],[13,14],[14,15],[14,16],
+  [17,18],[18,19],[19,20],[20,17],[15,17],[16,19],[21,22],[22,23],[23,24],[24,25],[25,26],[26,27],[27,28],
+  [0,6],[5,11],[8,12],[9,12],[6,21],[11,28],[15,22],[16,27],[17,23],[19,26],[20,24],[20,25],[7,13],[10,13]];
+const HUDTXT = () => [
+  'ROSTRO DETECTADO  conf 0.97',
+  'ID: goethe_jw_1749  match '+(58+Math.random()*6).toFixed(1)+'%',
+  'EDAD EST.: 79 (+'+(new Date().getFullYear()-1749-79)+')',
+  'EMOCIÓN: melancolía 0.'+(40+Math.random()*9|0),
+  'DEEPFAKE: 0.'+(10+Math.random()*80|0)+'  ¿real?',
+];
+let hudLines = HUDTXT(), hudTick = 0;
+function drawHUD(t){
+  const C = '#00e5ff', M = '#ff2bd6', j = 1.2 + glitch*14;
+  ctx.save();
+  ctx.lineWidth = 1.5; ctx.strokeStyle = C;
+  // esquinas del recuadro
+  const bx=150,by=95,bw=455,bh=605,L=34;
+  ctx.beginPath();
+  [[bx,by,1,1],[bx+bw,by,-1,1],[bx,by+bh,1,-1],[bx+bw,by+bh,-1,-1]].forEach(([x,y,sx,sy])=>{
+    ctx.moveTo(x+sx*L,y); ctx.lineTo(x,y); ctx.lineTo(x,y+sy*L); });
+  ctx.stroke();
+  // línea de escaneo
+  const sy = by + ((t/18)%bh);
+  const gr = ctx.createLinearGradient(0,sy-40,0,sy);
+  gr.addColorStop(0,'rgba(0,229,255,0)'); gr.addColorStop(1,'rgba(0,229,255,.35)');
+  ctx.fillStyle = gr; ctx.fillRect(bx,sy-40,bw,40);
+  ctx.fillStyle = C; ctx.fillRect(bx,sy,bw,1.5);
+  // malla de puntos
+  const P = LM.map(([x,y])=>[x+(Math.random()-.5)*j, y+(Math.random()-.5)*j]);
+  ctx.globalAlpha = .55; ctx.lineWidth = .8; ctx.beginPath();
+  EDGES.forEach(([a,b])=>{ ctx.moveTo(P[a][0],P[a][1]); ctx.lineTo(P[b][0],P[b][1]); });
+  ctx.stroke(); ctx.globalAlpha = 1;
+  P.forEach(([x,y],i)=>{ ctx.fillStyle = (i>=6&&i<=8) ? M : C; ctx.fillRect(x-2,y-2,4,4); });
+  // ojo izquierdo: nulo
+  ctx.strokeStyle = M; ctx.lineWidth = 1.5; ctx.strokeRect(266,320,84,66);
+  ctx.font = 'bold 12px "Courier New",monospace'; ctx.fillStyle = M;
+  ctx.fillText('OJO_IZQ = NULL', 266, 314);
+  // etiquetas
+  if (++hudTick % 40 === 0) hudLines = HUDTXT();
+  ctx.font = '12px "Courier New",monospace';
+  hudLines.forEach((s,i)=>{
+    const y = 20 + i*17, w = ctx.measureText(s).width + 10;
+    ctx.fillStyle = 'rgba(0,0,0,.72)'; ctx.fillRect(bx, y, w, 15);
+    ctx.fillStyle = i===4 ? M : C; ctx.fillText(s, bx+5, y+11);
+  });
+  ctx.restore();
+}
+
+/* ---------- notificaciones ---------- */
+const TOASTS = [
+  ['G','Goethe.ai','está escribiendo…'],
+  ['!','Nuevo inicio de sesión','Weimar, Sacro Imperio · hace 194 años'],
+  ['W','Werther','reaccionó 💔 a tu historia'],
+  ['☀','Luz · batería 3%','Conéctate a una fuente de Mehr Licht'],
+  ['AI','Tu rostro fue usado','para entrenar un modelo. Más información'],
+  ['M','Mefistófeles','quiere hacer un trato contigo · Aceptar términos'],
+  ['▶','Faust II (Remastered)','ya disponible en streaming'],
+  ['✓','Verificado','eres humano en un 52%'],
+];
+let tIdx = 0;
+function toast(){
+  const box = document.getElementById('toasts');
+  const [a,b,s] = TOASTS[tIdx++ % TOASTS.length];
+  const el = document.createElement('div'); el.className='toast';
+  el.innerHTML = `<div class="av">${a}</div><div><b>${b}</b><span>${s}</span></div>`;
+  box.prepend(el);
+  while (box.children.length>3) box.lastChild.remove();
+  setTimeout(()=>{ el.classList.add('out'); setTimeout(()=>el.remove(),500); }, 6000);
+}
+setTimeout(toast, 4000); setInterval(toast, 8500);
+
+/* ---------- cursores ---------- */
+const ARROW = '<svg viewBox="0 0 12 19" width="12" height="19"><path d="M.5 .5v15.6l3.7-3.6 2.4 5.6 2.5-1-2.4-5.5h5.1z" fill="#fff" stroke="#000" stroke-width="1"/></svg>';
+const HAND  = '<svg viewBox="0 0 17 22" width="17" height="22"><path d="M5 1.5c1 0 1.6.7 1.6 1.6V10l.3-1.6c1.4-.4 2.3.3 2.4 1.3.9-.6 2.2-.3 2.4.9 1-.6 2.4 0 2.4 1.2V16c0 3-2 5.5-5 5.5H8c-2 0-3.2-1-4.3-2.6L.8 14.3c-.6-1 .7-2.2 1.7-1.4l1 1V3.1c0-.9.5-1.6 1.5-1.6z" fill="#fff" stroke="#000"/></svg>';
+const cursors = [];
+function spawnCursor(x,y){
+  const el = document.createElement('div'); el.className='cur';
+  el.innerHTML = Math.random()<.15 ? HAND : ARROW;
+  document.body.appendChild(el);
+  const c = {el, x:x??Math.random()*innerWidth, y:y??Math.random()*innerHeight,
+    tx:0, ty:0, sp:.015+Math.random()*.04, mode:'wander', wait:0, click:0};
+  pickTarget(c); cursors.push(c); return c;
+}
+function eyeScreen(i){
+  const r = cv.getBoundingClientRect(), e = EYES[i];
+  return {x:r.left+e.x*r.width/W, y:r.top+e.y*r.height/H};
+}
+function pickTarget(c){
+  const r = Math.random();
+  if (r<.35){ const e = eyeScreen(Math.random()<.5?0:1); c.tx=e.x+(Math.random()-.5)*20; c.ty=e.y+(Math.random()-.5)*14; c.mode='eye'; }
+  else if (r<.5){ c.tx=mouse.x+(Math.random()-.5)*60; c.ty=mouse.y+(Math.random()-.5)*60; c.mode='follow'; }
+  else { c.tx=Math.random()*innerWidth; c.ty=Math.random()*innerHeight; c.mode='wander'; }
+}
+function stepCursors(){
+  cursors.forEach(c=>{
+    if (c.wait>0){ c.wait--; if(c.wait===0) pickTarget(c); }
+    else {
+      c.x += (c.tx-c.x)*c.sp + (Math.random()-.5)*1.2;
+      c.y += (c.ty-c.y)*c.sp + (Math.random()-.5)*1.2;
+      if (Math.hypot(c.tx-c.x,c.ty-c.y)<3){
+        c.wait = 20+Math.random()*120|0;
+        if (c.mode==='eye'){ c.click=8; glitch=Math.max(glitch,.35); }
+      }
+    }
+    const s = c.click>0 ? .8 : 1; if(c.click>0) c.click--;
+    c.el.style.transform = `translate(${c.x}px,${c.y}px) scale(${s})`;
+  });
+  requestAnimationFrame(stepCursors);
+}
+
+/* ---------- estela del cursor real ---------- */
+const trail=[];
+for(let i=0;i<7;i++){ const t=document.createElement('div'); t.className='trail'; t.innerHTML=ARROW;
+  t.style.opacity=(0.55-i*0.07).toFixed(2); document.body.appendChild(t); trail.push({el:t,x:0,y:0}); }
+function stepTrail(){
+  let px=mouse.x, py=mouse.y;
+  trail.forEach(t=>{ t.x+=(px-t.x)*.35; t.y+=(py-t.y)*.35; px=t.x; py=t.y;
+    t.el.style.transform=`translate(${t.x}px,${t.y}px)`; });
+  requestAnimationFrame(stepTrail);
+}
+
+/* ---------- ventanas ---------- */
+const MSGS = [
+  ["Mehr Licht!", "Últimas palabras, 1832. ¿Desea más luz?"],
+  ["Error: ojo_izquierdo.png no encontrado.", "El archivo pudo ser movido o eliminado por el usuario."],
+  ["Die Farben sind Taten des Lichts, Taten und Leiden.", "Zur Farbenlehre, 1810"],
+  ["Verweile doch! du bist so schön!", "¿Detener este instante? (no recomendado)"],
+  ["Goethe.exe ha detectado demasiados cursores.", "Hay %n punteros mirándolo. ¿Continuar?"],
+  ["El rojo, el verde y el azul se han separado.", "Newton dice que es normal. Goethe no está de acuerdo."],
+];
+let wins=0;
+function popup(){
+  if (wins>=6) return;
+  const [m,q] = MSGS[Math.random()*MSGS.length|0];
+  const w = document.createElement('div'); w.className='win';
+  w.style.left = (20+Math.random()*(innerWidth-310))+'px';
+  w.style.top  = (40+Math.random()*(innerHeight-220))+'px';
+  w.innerHTML = `<div class="t"><span>Goethe.exe</span><b>×</b></div>
+    <div class="c"><div class="ic">!</div><div>${m}<div class="q">${q.replace('%n',cursors.length)}</div></div></div>
+    <div class="bs"><button data-a="ok">Aceptar</button><button data-a="licht">Mehr Licht</button></div>`;
+  document.body.appendChild(w); wins++;
+  const close=()=>{ w.remove(); wins--; };
+  w.querySelector('.t b').onclick = close;
+  w.querySelector('[data-a=ok]').onclick = ()=>{ close(); for(let i=0;i<3;i++) spawnCursor(); setStatus('Se agregaron 3 observadores.'); };
+  w.querySelector('[data-a=licht]').onclick = ()=>{ close(); moreLight(); };
+  // arrastrable
+  const t = w.querySelector('.t'); let d=null;
+  t.onpointerdown = e=>{ d={x:e.clientX-w.offsetLeft,y:e.clientY-w.offsetTop}; t.setPointerCapture(e.pointerId); };
+  t.onpointermove = e=>{ if(d){ w.style.left=(e.clientX-d.x)+'px'; w.style.top=(e.clientY-d.y)+'px'; } };
+  t.onpointerup = ()=> d=null;
+  glitch = Math.max(glitch,.5);
+}
+function moreLight(){
+  light = Math.min(6, light+1);
+  document.getElementById('lux').textContent = 'Licht: '+(light*100)+'%';
+  document.querySelector('#quote q').textContent = 'Mehr'+' Mehr'.repeat(light-1)+' Licht!';
+  const f=document.getElementById('flash'); f.style.transition='none'; f.style.opacity=.9;
+  requestAnimationFrame(()=>{ f.style.transition='opacity 1.2s'; f.style.opacity=0; });
+  glitch = 1.2; setStatus('MEHR LICHT');
+}
+function setStatus(s){ document.getElementById('st').textContent=s;
+  clearTimeout(setStatus.t); setStatus.t=setTimeout(()=>document.getElementById('st').textContent='Listo, pero con errores en la página.',2500); }
+
+/* ---------- eventos ---------- */
+addEventListener('pointermove', e=>{
+  const v = Math.hypot(e.clientX-mouse.x, e.clientY-mouse.y);
+  mouse.x=e.clientX; mouse.y=e.clientY;
+  if (mouse.down){ smear=true; glitch=Math.max(glitch, Math.min(1.5, v/25)); }
+  else glitch = Math.max(glitch, Math.min(.25, v/200));
+});
+addEventListener('pointerdown', e=>{ if(e.target.closest('.win')) return; mouse.down=true; mouse.x=e.clientX; mouse.y=e.clientY; });
+addEventListener('pointerup', ()=>{ mouse.down=false; smear=false; });
+cv.addEventListener('click', ()=>{ glitch=1; spawnCursor(mouse.x+20, mouse.y+20); if(Math.random()<.5) popup(); });
+document.getElementById('hint').onclick=()=>document.getElementById('hint').remove();
+
+setInterval(()=>{ const d=new Date(); document.getElementById('clk').textContent=
+  d.toTimeString().slice(0,5); }, 1000);
+setInterval(()=>{ const c=document.getElementById('cnt'); c.textContent=String(+c.textContent+1).padStart(6,'0'); }, 7000);
+setInterval(()=>{ if(Math.random()<.6) popup(); }, 11000);
+let tt=0; setInterval(()=>{ tt++; document.title = tt%2 ? 'MEHR_LICHT.exe' : 'M̷E̵H̸R̴_L̷I̶C̵H̸T̷'; }, 900);
+
+img.onload = ()=>{
+  chan.r = tinted('#ff0000'); chan.g = tinted('#00ff00'); chan.b = tinted('#0000ff');
+  for(let i=0;i<24;i++) spawnCursor();
+  requestAnimationFrame(draw); requestAnimationFrame(stepCursors); requestAnimationFrame(stepTrail);
+  setTimeout(popup, 2500);
+};
+img.src = FACE;
+</script>
+</body>
+</html>
