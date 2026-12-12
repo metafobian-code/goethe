@@ -55,6 +55,20 @@
   .toast.out{transition:opacity .5s,transform .5s;opacity:0;transform:translateX(30px)}
   @keyframes tin{from{opacity:0;transform:translateY(-20px) scale(.96)}}
   a{color:#00e}
+  @media (min-width:1024px){
+    canvas{height:min(90vh,115vw)}
+    .cur svg,.trail svg{transform:scale(1.6);transform-origin:0 0}
+    #marq{font-size:19px;padding:5px 0}
+    #bar{font-size:15px;padding:4px 6px}#bar div{padding:2px 10px}
+    .win{width:360px;font-size:15px}.win .t{padding:5px 6px}.win .t b{width:18px;height:16px;line-height:15px;font-size:13px}
+    .win .c{padding:18px 16px 10px;gap:14px}.win .ic{width:42px;height:42px;line-height:41px;font-size:28px}
+    .win .q{font-size:13px}.win button{font-size:15px;min-width:100px;padding:5px}
+    #toasts{width:400px;top:44px;right:18px;gap:10px}
+    .toast{font-size:16px;padding:13px 16px;border-radius:20px;gap:13px}.toast .av{width:44px;height:44px;border-radius:11px;font-size:19px}
+    #quote q{font-size:clamp(70px,10.5vw,170px)}
+    #quote cite{font-size:19px;padding:4px 8px}#quote small{font-size:15px}
+    #hint{font-size:18px;bottom:38px}
+  }
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
