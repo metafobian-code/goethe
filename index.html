@@ -114,6 +114,7 @@
 <div id="hint">↖ haz clic en Goethe · arrastra para embarrarlo</div>
 <div id="bar">
   <div id="st" class="grow">Listo, pero con errores en la página.</div>
+  <div id="snd" role="button" tabindex="0" title="Activar o silenciar el sonido" style="cursor:pointer">🔇 Sonido</div>
   <div>Visitante nº <span id="cnt">001832</span></div>
   <div id="lux">Licht: 100%</div>
   <div id="clk">--:--</div>
@@ -268,13 +269,55 @@ function toast(){
   const el = document.createElement('div'); el.className='toast';
   el.innerHTML = `<div class="av">${a}</div><div><b>${b}</b><span>${s}</span></div>`;
   el.onclick = ()=>{ el.remove(); openChat(a,b); };
-  box.prepend(el);
+  box.prepend(el); SFX.toast();
   if (b==='Goethe.ai' && !openChat.done){ openChat.done=1;
     setTimeout(()=>{ if(el.isConnected && document.getElementById('chat').hidden){ el.remove(); openChat(a,b); } }, 2500); }
   while (box.children.length>3) box.lastChild.remove();
   setTimeout(()=>{ el.classList.add('out'); setTimeout(()=>el.remove(),500); }, 6000);
 }
 setTimeout(toast, 4000); setInterval(toast, 8500);
+
+/* ---------- sonido (Web Audio, sin archivos) ---------- */
+let AC = null, muted = false;
+function ac(){
+  if (!AC){ try { AC = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){ return null; } }
+  if (AC.state === 'suspended') AC.resume().then(updSnd).catch(()=>{});
+  return AC;
+}
+const live = () => AC && !muted && AC.state === 'running';
+function tone(f, start, dur, type='sine', vol=.2, fEnd){
+  if (!live()) return;
+  const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + start;
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  if (fEnd) o.frequency.exponentialRampToValueAtTime(fEnd, t + dur);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .012);
+  g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g).connect(AC.destination); o.start(t); o.stop(t + dur + .05);
+}
+function crush(dur=.12, vol=.14){
+  if (!live()) return;
+  const n = AC.sampleRate*dur|0, buf = AC.createBuffer(1, n, AC.sampleRate), d = buf.getChannelData(0);
+  let v = 0; const h = 6 + Math.random()*50|0;
+  for (let i=0;i<n;i++){ if (i%h===0) v = Math.random()*2-1; d[i] = v*(1-i/n); }
+  const s = AC.createBufferSource(), g = AC.createGain(); g.gain.value = vol;
+  s.buffer = buf; s.connect(g).connect(AC.destination); s.start();
+}
+const SFX = {
+  toast(){ tone(1318.5,0,.32,'sine',.16); tone(1760,.1,.5,'sine',.13); },
+  msg(){ tone(520,0,.11,'sine',.22,1050); },
+  sent(){ tone(380,0,.16,'sine',.14,1500); },
+  win(){ [261.6,329.6,392,523.3].forEach((f,i)=>tone(f,i*.07,.7,'triangle',.08)); },
+  licht(){ tone(110,0,1.4,'sawtooth',.05,1760); tone(880,.15,1.1,'sine',.1,3520); },
+  glitch(){ crush(.1+Math.random()*.12); tone(60+Math.random()*200,0,.08,'square',.05); },
+};
+const sndBtn = document.getElementById('snd');
+function updSnd(){ sndBtn.textContent = live() ? '🔊 Sonido' : '🔇 Sonido'; }
+addEventListener('pointerdown', ()=>{ ac(); setTimeout(updSnd,60); }, {capture:true});
+addEventListener('keydown', ()=>{ ac(); setTimeout(updSnd,60); }, {capture:true});
+const toggleSnd = e => { e.stopPropagation(); if (AC && AC.state==='running' && sndBtn.dataset.on) muted = !muted;
+  sndBtn.dataset.on = 1; ac(); setTimeout(()=>{ updSnd(); if (live()) SFX.toast(); },80); };
+sndBtn.onclick = toggleSnd;
+sndBtn.onkeydown = e => { if (e.key==='Enter'||e.key===' '){ e.preventDefault(); toggleSnd(e); } };
 
 /* ---------- chat ---------- */
 const CONVOS = {
@@ -317,7 +360,7 @@ async function botSay(text, tok){
   msgs.appendChild(t); msgs.scrollTop = msgs.scrollHeight;
   await sleep(700 + text.length*28 + Math.random()*500);
   t.remove(); if (tok!==chatTok) return;
-  addMsg(text); glitch = Math.max(glitch,.35);
+  addMsg(text); SFX.msg(); glitch = Math.max(glitch,.35);
 }
 async function openChat(av, name){
   const tok = ++chatTok, c = CONVOS[name] || CONVOS['Goethe.ai'];
@@ -333,7 +376,7 @@ document.getElementById('chform').onsubmit = async e=>{
   e.preventDefault();
   const inp = document.getElementById('chin'), v = inp.value.trim();
   if (!v || !curConvo) return;
-  inp.value=''; addMsg(v,'me');
+  inp.value=''; addMsg(v,'me'); SFX.sent();
   const tok = chatTok;
   await sleep(400);
   await botSay(curConvo.r[Math.random()*curConvo.r.length|0], tok);
@@ -408,7 +451,7 @@ function popup(){
   w.innerHTML = `<div class="t"><span>Goethe.exe</span><b>×</b></div>
     <div class="c"><div class="ic">!</div><div>${m}<div class="q">${q.replace('%n',cursors.length)}</div></div></div>
     <div class="bs"><button data-a="ok">Aceptar</button><button data-a="licht">Mehr Licht</button></div>`;
-  document.body.appendChild(w); wins++;
+  document.body.appendChild(w); wins++; SFX.win();
   const close=()=>{ w.remove(); wins--; };
   w.querySelector('.t b').onclick = close;
   w.querySelector('[data-a=ok]').onclick = ()=>{ close(); for(let i=0;i<3;i++) spawnCursor(); setStatus('Se agregaron 3 observadores.'); };
@@ -426,7 +469,7 @@ function moreLight(){
   document.querySelector('#quote q').textContent = 'Mehr'+' Mehr'.repeat(light-1)+' Licht!';
   const f=document.getElementById('flash'); f.style.transition='none'; f.style.opacity=.9;
   requestAnimationFrame(()=>{ f.style.transition='opacity 1.2s'; f.style.opacity=0; });
-  glitch = 1.2; setStatus('MEHR LICHT');
+  glitch = 1.2; setStatus('MEHR LICHT'); SFX.licht();
 }
 function setStatus(s){ document.getElementById('st').textContent=s;
   clearTimeout(setStatus.t); setStatus.t=setTimeout(()=>document.getElementById('st').textContent='Listo, pero con errores en la página.',2500); }
@@ -440,7 +483,7 @@ addEventListener('pointermove', e=>{
 });
 addEventListener('pointerdown', e=>{ if(e.target.closest('.win,#chat,.toast')) return; mouse.down=true; mouse.x=e.clientX; mouse.y=e.clientY; });
 addEventListener('pointerup', ()=>{ mouse.down=false; smear=false; });
-cv.addEventListener('click', ()=>{ glitch=1; spawnCursor(mouse.x+20, mouse.y+20); if(Math.random()<.5) popup(); });
+cv.addEventListener('click', ()=>{ glitch=1; SFX.glitch(); spawnCursor(mouse.x+20, mouse.y+20); if(Math.random()<.5) popup(); });
 document.getElementById('hint').onclick=()=>document.getElementById('hint').remove();
 
 setInterval(()=>{ const d=new Date(); document.getElementById('clk').textContent=
