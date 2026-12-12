@@ -55,7 +55,30 @@
   .toast.out{transition:opacity .5s,transform .5s;opacity:0;transform:translateX(30px)}
   @keyframes tin{from{opacity:0;transform:translateY(-20px) scale(.96)}}
   a{color:#00e}
+  .toast{pointer-events:auto;cursor:pointer}
+  #chat{position:fixed;right:12px;bottom:34px;z-index:47;width:min(340px,calc(100vw - 24px));height:min(480px,55vh);display:flex;flex-direction:column;
+    border-radius:22px;overflow:hidden;background:rgba(250,250,252,.88);backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);
+    box-shadow:0 20px 60px rgba(0,0,0,.3);font:14px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#111;animation:tin .4s cubic-bezier(.2,.9,.3,1.2)}
+  #chat[hidden]{display:none}
+  #chat header{display:flex;gap:10px;align-items:center;padding:12px 14px;border-bottom:1px solid rgba(0,0,0,.08);background:rgba(255,255,255,.6)}
+  #chat .av{flex:none;width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#00e5ff,#7a5cff);color:#fff;font:700 15px sans-serif;display:grid;place-items:center}
+  #chat header b{display:block}#chat header span{font-size:12px;color:#2a9d4b}
+  #chx{margin-left:auto;border:0;background:rgba(0,0,0,.07);width:30px;height:30px;border-radius:50%;font-size:18px;line-height:1;cursor:pointer;color:#333}
+  #msgs{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:6px}
+  .m{max-width:78%;padding:8px 12px;border-radius:18px;background:#e6e6eb;align-self:flex-start;animation:pop .25s ease-out;overflow-wrap:anywhere}
+  .m.me{align-self:flex-end;background:#0a84ff;color:#fff}
+  .m.sys{align-self:center;background:none;color:#777;font-size:11px;text-align:center;padding:2px}
+  .m.gl{text-shadow:-1.5px 0 #f00,1.5px 0 #00f}
+  .typing{display:flex;gap:4px;padding:12px 14px}.typing i{width:7px;height:7px;border-radius:50%;background:#999;animation:dot 1s infinite}
+  .typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+  @keyframes dot{50%{transform:translateY(-4px);opacity:.4}}@keyframes pop{from{transform:scale(.85);opacity:0}}
+  #chform{display:flex;gap:8px;padding:10px;border-top:1px solid rgba(0,0,0,.08)}
+  #chin{flex:1;border:1px solid rgba(0,0,0,.15);border-radius:18px;padding:8px 14px;font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#fff;color:#111;outline:none}
+  #chin:focus{border-color:#0a84ff}
+  #chform button{flex:none;width:38px;height:38px;border-radius:50%;border:0;background:#0a84ff;color:#fff;font-size:18px;cursor:pointer}
   @media (min-width:1024px){
+    #chat{width:400px;height:min(580px,72vh);font-size:16px;bottom:46px;right:18px}
+    #chat .av{width:44px;height:44px;font-size:18px}#chat header span{font-size:13px}.m.sys{font-size:13px}
     canvas{height:min(90vh,115vw)}
     .cur svg,.trail svg{transform:scale(1.6);transform-origin:0 0}
     #marq{font-size:19px;padding:5px 0}
@@ -82,6 +105,11 @@
 <div id="stage"><canvas id="cv" width="620" height="700"></canvas></div>
 <div id="quote"><q>Mehr Licht!</q><cite>— J. W. von Goethe, Weimar, 22.03.1832</cite><small>retrato: Joseph Karl Stieler, 1828 (recortado, corrompido)</small></div>
 <div id="toasts"></div>
+<div id="chat" hidden>
+  <header><div class="av" id="chav">G</div><div><b id="chname">Goethe.ai</b><span id="chstat"></span></div><button id="chx" aria-label="Cerrar chat">×</button></header>
+  <div id="msgs"></div>
+  <form id="chform"><input id="chin" placeholder="Mensaje" autocomplete="off"><button aria-label="Enviar">↑</button></form>
+</div>
 <div id="flash"></div>
 <div id="hint">↖ haz clic en Goethe · arrastra para embarrarlo</div>
 <div id="bar">
@@ -239,11 +267,77 @@ function toast(){
   const [a,b,s] = TOASTS[tIdx++ % TOASTS.length];
   const el = document.createElement('div'); el.className='toast';
   el.innerHTML = `<div class="av">${a}</div><div><b>${b}</b><span>${s}</span></div>`;
+  el.onclick = ()=>{ el.remove(); openChat(a,b); };
   box.prepend(el);
+  if (b==='Goethe.ai' && !openChat.done){ openChat.done=1;
+    setTimeout(()=>{ if(el.isConnected && document.getElementById('chat').hidden){ el.remove(); openChat(a,b); } }, 2500); }
   while (box.children.length>3) box.lastChild.remove();
   setTimeout(()=>{ el.classList.add('out'); setTimeout(()=>el.remove(),500); }, 6000);
 }
 setTimeout(toast, 4000); setInterval(toast, 8500);
+
+/* ---------- chat ---------- */
+const CONVOS = {
+  'Goethe.ai': {st:'en línea desde 1749',
+    m:['hola','¿hay alguien ahí?','no veo bien. me falta un ojo','¿puedes subir el brillo?','mehr licht','MEHR LICHT'],
+    r:['no te entiendo. mi entrenamiento termina en 1832','los colores son acciones de la luz','mi ojo izquierdo se quedó en otra pestaña','¿ya leíste el Fausto? son dos partes, perdón','hay demasiados cursores aquí','alguien me está escaneando la cara','¿eres humano? el captcha dice 52%','mehr licht']},
+  'Nuevo inicio de sesión': {st:'Seguridad de la cuenta',
+    m:['sys:Hoy','Detectamos un inicio de sesión desde Weimar.','Dispositivo: pluma de ganso · Navegador: vela','¿Fuiste tú?'],
+    r:['Gracias. Cerraremos las sesiones abiertas desde 1832.','No pudimos verificar tu identidad: falta un ojo.','Tu cuenta permanecerá activa por toda la eternidad.']},
+  'Werther': {st:'escribiendo cartas',
+    m:['vi tu historia','💔','Lotte no me contesta','la dejé de seguir','ok la volví a seguir'],
+    r:['nadie entiende lo que siento','¿tú crees que lea mis cartas?','voy a escribirle 40 cartas más','las hojas caen y yo también','visto a las 3:12 am']},
+  'Luz · batería 3%': {st:'Sistema',
+    m:['sys:Batería de luz baja','Quedan 3% de Licht.','Conecta una fuente de luz o pulsa «Mehr Licht».'],
+    r:['Cargando… 3%','Cargando… 2%','Error: el sol no está disponible en tu región.']},
+  'Tu rostro fue usado': {st:'Política de privacidad',
+    m:['Tu rostro se usó para entrenar el modelo goethe-v1832.','Datos: 1 rostro, 0 ojos izquierdos, 1 peinado.','Para retirar tu consentimiento, envía una carta a Weimar.'],
+    r:['Recibimos tu solicitud. Tiempo de respuesta estimado: 194 años.','Tu consentimiento ya fue procesado.','Gracias por mejorar nuestros modelos.']},
+  'Mefistófeles': {st:'activo ahora',
+    m:['hola, ¿tienes un minuto?','te ofrezco juventud, sabiduría infinita y 2 TB de almacenamiento','solo acepta los términos y condiciones','(letra pequeña: tu alma)','el día que le pidas al instante que se detenga, el contrato se cumple 😉'],
+    r:['excelente decisión','ya firmaste al hacer scroll','todo conocimiento tiene un precio','te mando el PDF del contrato (847 páginas)','🔥']},
+  'Faust II (Remastered)': {st:'Streaming',
+    m:['sys:Acto V','¿Sigues viendo?','Llevas 60 años con esta obra.'],
+    r:['Reproduciendo el siguiente acto…','Contenido no disponible: el autor murió antes del estreno.']},
+  'Verificado': {st:'CAPTCHA',
+    m:['Selecciona todas las imágenes con un ojo izquierdo.','No se encontraron imágenes.','Resultado: eres humano en un 52%.'],
+    r:['Inténtalo de nuevo.','Ahora eres humano en un 49%.','Ahora eres humano en un 61%.']},
+};
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+const msgs = document.getElementById('msgs');
+let chatTok = 0, curConvo = null;
+function addMsg(text, cls){
+  const d = document.createElement('div');
+  d.className = 'm ' + (cls||'') + (Math.random()<.18 && !cls ? ' gl' : '');
+  d.textContent = text; msgs.appendChild(d); msgs.scrollTop = msgs.scrollHeight;
+}
+async function botSay(text, tok){
+  if (text.startsWith('sys:')){ addMsg(text.slice(4),'sys'); return; }
+  const t = document.createElement('div'); t.className='m typing'; t.innerHTML='<i></i><i></i><i></i>';
+  msgs.appendChild(t); msgs.scrollTop = msgs.scrollHeight;
+  await sleep(700 + text.length*28 + Math.random()*500);
+  t.remove(); if (tok!==chatTok) return;
+  addMsg(text); glitch = Math.max(glitch,.35);
+}
+async function openChat(av, name){
+  const tok = ++chatTok, c = CONVOS[name] || CONVOS['Goethe.ai'];
+  curConvo = c;
+  document.getElementById('chav').textContent = av;
+  document.getElementById('chname').textContent = name;
+  document.getElementById('chstat').textContent = c.st;
+  msgs.innerHTML = ''; document.getElementById('chat').hidden = false;
+  for (const m of c.m){ await botSay(m, tok); if (tok!==chatTok) return; await sleep(250); }
+}
+document.getElementById('chx').onclick = ()=>{ chatTok++; document.getElementById('chat').hidden = true; };
+document.getElementById('chform').onsubmit = async e=>{
+  e.preventDefault();
+  const inp = document.getElementById('chin'), v = inp.value.trim();
+  if (!v || !curConvo) return;
+  inp.value=''; addMsg(v,'me');
+  const tok = chatTok;
+  await sleep(400);
+  await botSay(curConvo.r[Math.random()*curConvo.r.length|0], tok);
+};
 
 /* ---------- cursores ---------- */
 const ARROW = '<svg viewBox="0 0 12 19" width="12" height="19"><path d="M.5 .5v15.6l3.7-3.6 2.4 5.6 2.5-1-2.4-5.5h5.1z" fill="#fff" stroke="#000" stroke-width="1"/></svg>';
@@ -344,7 +438,7 @@ addEventListener('pointermove', e=>{
   if (mouse.down){ smear=true; glitch=Math.max(glitch, Math.min(1.5, v/25)); }
   else glitch = Math.max(glitch, Math.min(.25, v/200));
 });
-addEventListener('pointerdown', e=>{ if(e.target.closest('.win')) return; mouse.down=true; mouse.x=e.clientX; mouse.y=e.clientY; });
+addEventListener('pointerdown', e=>{ if(e.target.closest('.win,#chat,.toast')) return; mouse.down=true; mouse.x=e.clientX; mouse.y=e.clientY; });
 addEventListener('pointerup', ()=>{ mouse.down=false; smear=false; });
 cv.addEventListener('click', ()=>{ glitch=1; spawnCursor(mouse.x+20, mouse.y+20); if(Math.random()<.5) popup(); });
 document.getElementById('hint').onclick=()=>document.getElementById('hint').remove();
